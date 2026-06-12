@@ -1,12 +1,5 @@
-import { useEffect, useState } from 'react';
-import {
-  Alert,
-  FlatList,
-  Text,
-  Touchable,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, FlatList, Text, TouchableOpacity, View } from 'react-native';
 import httpServices from '../../services/httpservcies';
 import CustomModal from '../../common/components/customModal/customModal';
 import { useIsFocused } from '@react-navigation/native';
@@ -16,10 +9,12 @@ const DashBoardScreen = () => {
   const [isVisible, setIsVisible] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [mode, setMode] = useState('createModal');
+  console.log(mode);
 
   const isFocused = useIsFocused();
 
-  const getToDoList = async () => {
+  const getToDoList = useCallback(async () => {
     try {
       const response = await httpServices.get('/');
       if (response.status === 200) {
@@ -28,31 +23,65 @@ const DashBoardScreen = () => {
     } catch (error) {
       Alert.alert({ error });
     }
-  };
+  }, []);
+
   useEffect(() => {
     getToDoList();
   }, [isFocused]);
 
-  const handleSubmit = async () => {
-    if(!title.trim()) {
-      Alert.alert('Title Should be there')
+  const handleSubmit = async id => {
+    if (!title.trim()) {
+      Alert.alert('Title Should be there');
     }
     const payload = {
       title: title.trim(),
-      description: description.trim()
-    }
+      description: description.trim(),
+    };
     try {
       const response = await httpServices.post('/', payload);
-      if(response.status === 201) {
+      if (response.status === 201 || response.status === 200) {
         setIsVisible(!isVisible);
+        getToDoList();
       } else {
         Alert.alert('Unable to create the record please try again');
-        setIsVisible(!isVisible)
+        setIsVisible(!isVisible);
       }
     } catch (error) {
-      Alert.alert('unable to create the todo record')
+      Alert.alert('unable to create the todo record');
     }
   };
+
+  const handleDelete = async id => {
+    try {
+      console.log(id);
+      await httpServices.delete(`/${id}`);
+      getToDoList();
+    } catch (error) {
+      Alert.alert('unable to delete the record');
+    }
+  };
+
+  const handleEdit = async id => {
+    setMode('editModal');
+    setIsVisible(!isVisible);
+    try {
+      const response = await httpServices.get(`/${id}`);
+      if (response?.status == 200) {
+        setTitle(response?.data?.data?.title);
+        setDescription(response?.data?.data?.description);
+      }
+      console.log(response);
+    } catch (error) {
+      Alert.alert('unable to edit the data');
+    }
+  };
+
+  const onPressCreate = useCallback(() => {
+    setIsVisible(!isVisible);
+    setMode('createModal');
+    setTitle('');
+    setDescription('');
+  }, []);
 
   return (
     <>
@@ -61,7 +90,7 @@ const DashBoardScreen = () => {
           <Text>DashBoardScreen</Text>
         </View>
         <TouchableOpacity
-          onPress={() => setIsVisible(!isVisible)}
+          onPress={onPressCreate}
           style={{
             alignSelf: 'flex-end',
             padding: 5,
@@ -76,13 +105,13 @@ const DashBoardScreen = () => {
         <View
           style={{
             flexDirection: 'row',
-            justifyContent: 'space-around',
+            justifyContent: 'space-between',
             alignItems: 'center',
           }}
         >
-          <Text>Title</Text>
-          <Text>Description</Text>
-          <Text>Actions</Text>
+          <Text style={{ textAlign: 'center', flex: 1 }}>Title</Text>
+          <Text style={{ textAlign: 'center', flex: 1 }}>Description</Text>
+          <Text style={{ textAlign: 'center', flex: 1 }}>Actions</Text>
         </View>
         <FlatList
           data={listTodo}
@@ -92,15 +121,52 @@ const DashBoardScreen = () => {
                 key={index}
                 style={{
                   flexDirection: 'row',
-                  justifyContent: 'space-around',
+                  justifyContent: 'space-between',
                   alignItems: 'center',
+                  paddingVertical: 8,
                 }}
               >
-                <Text style={{ color: '#000' }}>{item?.title}</Text>
-                <Text>{item?.description}</Text>
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <Text>Edit</Text>
-                  <Text>Del</Text>
+                <Text
+                  style={{
+                    color: '#000',
+                    flex: 1,
+                    textAlign: 'center',
+                    flexWrap: 'wrap',
+                    maxWidth: '30%',
+                  }}
+                >
+                  {item?.title}
+                </Text>
+                <Text
+                  style={{
+                    flex: 1,
+                    textAlign: 'center',
+                    maxWidth: '30%',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  {item?.description}
+                </Text>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    flex: 1,
+                    textAlign: 'center',
+                    maxWidth: '30%',
+                  }}
+                >
+                  <TouchableOpacity
+                    style={{ flex: 1 }}
+                    onPress={() => handleEdit(item?._id)}
+                  >
+                    <Text style={{ flex: 1, textAlign: 'center' }}>Edit</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={{ flex: 1 }}
+                    onPress={() => handleDelete(item?._id)}
+                  >
+                    <Text style={{ flex: 1, textAlign: 'center' }}>Del</Text>
+                  </TouchableOpacity>
                 </View>
               </View>
             );
@@ -109,12 +175,13 @@ const DashBoardScreen = () => {
       </View>
       <CustomModal
         isVisible={isVisible}
-        type={'createModal'}
-        setTitle = {(e)=>setTitle(e)}
-        title= {title}
-        setDescription = {(e)=>setDescription(e)}
-        description= {description}
+        type={mode}
+        setTitle={e => setTitle(e)}
+        title={title}
+        setDescription={e => setDescription(e)}
+        description={description}
         onhandleSubmit={() => handleSubmit()}
+        onPressClose={() => setIsVisible(!isVisible)}
       />
     </>
   );

@@ -1,18 +1,20 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { Modal, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
-const CustomModal = props => {
-
+const CustomModal = React.memo((props) => {
   return (
     <>
-      {props.type === 'createModal' ? (
+      {props.type === 'createModal' || props.type === 'editModal' ? (
         <Modal
           transparent={true}
           visible={props.isVisible}
           animationType="fade"
         >
-          <View
+          <TouchableOpacity
+            activeOpacity={1}
+            onPress={() => props.onPressClose()}
             style={{
+              borderWidth: 1,
               flex: 1,
               backgroundColor: 'rgba(0,0,0,0.35)',
               justifyContent: 'center',
@@ -28,7 +30,7 @@ const CustomModal = props => {
               }}
             >
               <Text style={{ fontSize: 24, alignSelf: 'center' }}>
-                Create ToDo
+                {props.type !== 'createModal' ? 'Edit ToDO' : 'Create ToDo'}
               </Text>
               <View style={{ gap: 6 }}>
                 <Text style={{ fontSize: 20 }}>Title</Text>
@@ -42,7 +44,7 @@ const CustomModal = props => {
                 <Text style={{ fontSize: 20 }}>Description</Text>
                 <TextInput
                   style={{ borderWidth: 1, borderRadius: 12 }}
-                  onChangeText={(e) => props.setDescription(e)}
+                  onChangeText={e => props.setDescription(e)}
                   value={props.description}
                 />
               </View>
@@ -59,15 +61,15 @@ const CustomModal = props => {
                 onPress={() => props.onhandleSubmit()}
               >
                 <Text style={{ fontSize: 18, textAlign: 'center' }}>
-                  create
+                  {props?.type !== 'createModal' ? 'Edit' : 'create'}
                 </Text>
               </TouchableOpacity>
             </View>
-          </View>
+          </TouchableOpacity>
         </Modal>
       ) : null}
     </>
   );
-};
+});
 
 export default CustomModal;
