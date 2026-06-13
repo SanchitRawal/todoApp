@@ -10,7 +10,7 @@ const DashBoardScreen = () => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [mode, setMode] = useState('createModal');
-  console.log(mode);
+  const [recordId, setRecordId] = useState('');
 
   const isFocused = useIsFocused();
 
@@ -29,7 +29,7 @@ const DashBoardScreen = () => {
     getToDoList();
   }, [isFocused]);
 
-  const handleSubmit = async id => {
+  const handleSubmit = async () => {
     if (!title.trim()) {
       Alert.alert('Title Should be there');
     }
@@ -38,7 +38,9 @@ const DashBoardScreen = () => {
       description: description.trim(),
     };
     try {
-      const response = await httpServices.post('/', payload);
+      const response = !recordId
+        ? await httpServices.post('/', payload)
+        : await httpServices.put(`/${recordId}`, payload);
       if (response.status === 201 || response.status === 200) {
         setIsVisible(!isVisible);
         getToDoList();
@@ -69,6 +71,7 @@ const DashBoardScreen = () => {
       if (response?.status == 200) {
         setTitle(response?.data?.data?.title);
         setDescription(response?.data?.data?.description);
+        setRecordId(response?.data?.data?._id);
       }
       console.log(response);
     } catch (error) {

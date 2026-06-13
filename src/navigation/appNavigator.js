@@ -1,7 +1,7 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import LoginScreen from '../screens/login/loginScreen';
-// import OtpScreen from '../screens/otp';
+import OtpScreen from '../screens/login/otp/otpScreen';
 import DashBoardScreen from '../screens/dashBoard/dashBoardScreen';
 import ScreenName from '../constants/screenNames';
 import * as Keychain from 'react-native-keychain';
@@ -23,10 +23,10 @@ const AppNavigator = () => {
       if (credentials) {
         setInitialRoute(ScreenName.DashBoardScreen);
       } else {
-        setInitialRoute(ScreenName.LoginScreen);
+        setInitialRoute(ScreenName.OtpScreen);
       }
     } catch (error) {
-      setInitialRoute(ScreenName.LoginScreen);
+      setInitialRoute(ScreenName.OtpScreen);
     }
   };
 
@@ -44,7 +44,7 @@ const AppNavigator = () => {
       screenOptions={{ headerShown: false }}
     >
       <Stack.Screen name={ScreenName.LoginScreen} component={LoginScreen} />
-      {/* <Stack.Screen name={ScreenName.OtpScreen} component={OtpScreen} /> */}
+      <Stack.Screen name={ScreenName.OtpScreen} component={OtpScreen} />
       <Stack.Screen
         name={ScreenName.DashBoardScreen}
         component={DashBoardScreen}
